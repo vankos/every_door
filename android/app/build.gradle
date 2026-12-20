@@ -87,6 +87,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Debug builds install alongside the release build:
+            // separate application id and a visible "(debug)" name.
+            applicationIdSuffix ".debug"
+            resValue "string", "app_name", "Every Door (debug)"
+        }
         release {
             // Sign with the release key when key.properties is present
             // (personal builds), otherwise fall back to the debug keys.

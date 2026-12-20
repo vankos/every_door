@@ -54,19 +54,23 @@ Without an API key the camera button suggests opening the settings.
 ## Versioning
 
 Versions are date-based, like in the other projects: `YYYY.MM.DD`, and the
-git tag repeats it with a `v` prefix — `v2026.11.17`. There is no bump
-script, so a release means updating three places before tagging:
+git tag repeats it with a `v` prefix — `v2026.12.20`. A second release on
+the same day gets a suffix: `v2026.12.20.1`, `v2026.12.20.2`, and so on.
+There is no bump script, so a release means updating three places before
+tagging:
 
-* `pubspec.yaml` — `version: YYYY.MM.DD+YYYYMMDD` (the part after `+` is
-  the Android `versionCode`; the build adds the ABI digit to it, so it must
-  stay below 210000000).
+* `pubspec.yaml` — `version: YYYY.MM.DD+YYYYMMDDNN` (the part after `+` is
+  the Android `versionCode`: the date digits times 100 plus the release
+  number of that day, e.g. `2026.12.20` → `2026122000`,
+  `2026.12.20.1` → `2026122001`; it always grows from release to release
+  and must stay below 2100000000).
 * `lib/constants.dart` — `kAppVersion`, shown in "About", used for
   `User-Agent`, OSM changeset tags, and as the `presets.db` cache key.
-* The git tag itself, e.g. `git tag v2026.11.17 && git push origin v2026.11.17`.
+* The git tag itself, e.g. `git tag v2026.12.20 && git push origin v2026.12.20`.
 
 The tag is the source of truth for the build: the workflow takes the version
-from its name (`--build-name`), so a mismatched `pubspec.yaml` only affects
-local builds, not the published APK.
+and the versionCode from its name (`--build-name`, `--build-number`), so a
+mismatched `pubspec.yaml` only affects local builds, not the published APK.
 
 ## Releases
 
@@ -147,6 +151,11 @@ This project needs a few extra steps when building locally:
 * The Android app has `prod` and `beta` flavors, so the build command is
   `flutter build apk --flavor prod` (without the flavor Flutter complains
   it cannot find the apk).
+* Debug builds install alongside the release build: `android/app/build.gradle`
+  adds `.debug` to the application id for the debug build type and sets the
+  launcher name to "Every Door (debug)" (e.g.
+  `info.zverev.ilya.every_door.debug` for the `prod` flavor), so a debug
+  build neither replaces nor conflicts with the installed release app.
 * Commands that build the `objective_c` native assets hook
   (`dart run build_runner build`, `flutter test`) need a Flutter SDK path
   without spaces (otherwise the hook fails to compile). If the SDK is in
