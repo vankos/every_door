@@ -54,9 +54,13 @@ jobs:
     - name: Extract version
       run: |
         if [ "$GITHUB_REF_TYPE" = "tag" ]; then
-          # Tags are date-based: v2026.11.17
+          # Tags are date-based: v2026.12.20, or v2026.12.20.1 for a second
+          # release in the same day. versionCode = YYYYMMDD * 100 + N, so it
+          # always grows from release to release.
           VERSION="${GITHUB_REF_NAME#v}"
-          BUILD_NUMBER="$(echo "$VERSION" | tr -cd '0-9')"
+          DATE_PART="$(echo "$VERSION" | cut -d. -f1-3 | tr -cd '0-9')"
+          DAY_N="$(echo "$VERSION" | cut -s -d. -f4)"
+          BUILD_NUMBER="$((DATE_PART * 100 + 10#${DAY_N:-0}))"
         else
           VERSION="$(sed -n 's/^version: *\([0-9][^+]*\).*/\1/p' pubspec.yaml | head -n 1)"
           BUILD_NUMBER="$(sed -n 's/^version: *[^+]*+\([0-9]*\).*/\1/p' pubspec.yaml | head -n 1)"
