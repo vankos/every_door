@@ -12,7 +12,13 @@ import 'package:every_door/providers/ai_tags.dart';
 
 /// Field keys that edit several tags at once or are not OSM tag keys,
 /// so they cannot be described as a single key.
-const kPseudoFieldKeys = {'-', 'addr', 'address', 'payment'};
+const kPseudoFieldKeys = {
+  '-',
+  'addr',
+  'address',
+  'payment',
+  'entrance_link',
+};
 
 /// Payment tags the model may fill for the standard payment field.
 /// All of them are known OSM values, and the editor understands the

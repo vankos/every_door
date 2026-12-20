@@ -2,11 +2,11 @@
 // This file is a part of Every Door, distributed under GPL v3 or later version.
 // Refer to LICENSE file and https://www.gnu.org/licenses/gpl-3.0.html for details.
 import 'package:eval_annotation/eval_annotation.dart';
+import 'package:every_door/helpers/building_contours.dart';
 import 'package:every_door/helpers/in_countries.dart';
 import 'package:every_door/helpers/multi_icon.dart';
 import 'package:every_door/helpers/tags/element_kind.dart';
 import 'package:every_door/models/amenity.dart';
-import 'package:every_door/models/imagery/vector_assets.dart';
 import 'package:every_door/models/located.dart';
 import 'package:every_door/models/plugin.dart';
 import 'package:every_door/models/preset.dart';
@@ -88,13 +88,8 @@ abstract class EntrancesModeDefinition extends BaseModeDefinition {
 class DefaultEntrancesModeDefinition extends EntrancesModeDefinition {
   bool buildingsNeedAddresses = false;
 
-  static final _kBuildingContours = VectorAssetsImagery(
-    id: 'entrances-contours',
-    stylePath: 'assets/styles/buildings.json',
-  );
-
   DefaultEntrancesModeDefinition(super.ref) {
-    _kBuildingContours.initialize();
+    kBuildingContours.initialize();
   }
 
   @override
@@ -106,7 +101,7 @@ class DefaultEntrancesModeDefinition extends EntrancesModeDefinition {
   @override
   List<Widget> mapLayers() {
     if (ref.read(imageryIsBaseProvider)) return super.mapLayers();
-    return [_kBuildingContours.buildLayer(), ...super.mapLayers()];
+    return [kBuildingContours.buildLayer(), ...super.mapLayers()];
   }
 
   @override

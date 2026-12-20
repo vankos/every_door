@@ -28,6 +28,7 @@ class OsmChange extends ChangeNotifier implements Comparable, Located {
   Map<String, String?> newTags;
   LatLng? newLocation;
   List<int>? newNodes; // WARNING: Not stored to the database!
+  List<OsmMember>? newMembers; // Pending relation members, stored to the database.
   bool _deleted;
   String? error;
   final String databaseId;
@@ -44,6 +45,7 @@ class OsmChange extends ChangeNotifier implements Comparable, Located {
       this.error,
       DateTime? updated,
       this.newNodes,
+      this.newMembers,
       String? databaseId})
       : newTags = newTags ?? {},
         source = element.source,
@@ -63,6 +65,7 @@ class OsmChange extends ChangeNotifier implements Comparable, Located {
     String? databaseId,
     this.error,
     this.newId,
+    this.newMembers,
   })  : newTags = Map<String, String?>.of(tags),
         newLocation = location,
         element = null,
@@ -82,6 +85,7 @@ class OsmChange extends ChangeNotifier implements Comparable, Located {
         updated: updated,
         databaseId: databaseId,
         newId: newId,
+        newMembers: newMembers,
       );
     }
 
@@ -93,6 +97,7 @@ class OsmChange extends ChangeNotifier implements Comparable, Located {
       error: error,
       updated: updated,
       newNodes: newNodes,
+      newMembers: newMembers,
       databaseId: databaseId,
     );
   }
@@ -125,6 +130,7 @@ class OsmChange extends ChangeNotifier implements Comparable, Located {
       newTags.isNotEmpty ||
       newLocation != null ||
       newNodes != null ||
+      newMembers != null ||
       isHardDeleted;
 
   @override
@@ -132,7 +138,13 @@ class OsmChange extends ChangeNotifier implements Comparable, Located {
 
   bool get isHardDeleted => _deleted;
   bool get isArea => element?.isArea ?? false;
-  bool get isPoint => element?.isPoint ?? true;
+  bool get isPoint => element?.isPoint ?? newMembers == null;
+
+  /// The OSM element type of this change. New relations are detected
+  /// by their pending member list.
+  OsmElementType get elementType =>
+      element?.type ??
+      (newMembers != null ? OsmElementType.relation : OsmElementType.node);
   bool get canDelete =>
       (element?.isPoint ?? true) &&
       (element == null || element?.isMember == IsMember.no);
@@ -148,6 +160,8 @@ class OsmChange extends ChangeNotifier implements Comparable, Located {
 
     newTags.clear();
     newLocation = null;
+    newNodes = null;
+    newMembers = null;
     _updateMainKey();
     notifyListeners();
   }
@@ -261,6 +275,7 @@ class OsmChange extends ChangeNotifier implements Comparable, Located {
     'error text',
     'updated integer',
     'source text',
+    'new_members text',
   ];
 
   factory OsmChange.fromJson(Map<String, dynamic> data) {
@@ -273,6 +288,17 @@ class OsmChange extends ChangeNotifier implements Comparable, Located {
     final updated = data['updated'] == null
         ? DateTime(2022, 1, 1)
         : DateTime.fromMillisecondsSinceEpoch(data['updated']);
+    List<OsmMember>? newMembers;
+    final rawMembers = data['new_members'];
+    if (rawMembers is String && rawMembers.isNotEmpty) {
+      final decoded = json.decode(rawMembers);
+      if (decoded is List) {
+        newMembers = decoded
+            .whereType<String>()
+            .map((s) => OsmMember.fromString(s))
+            .toList();
+      }
+    }
 
     if (element == null) {
       if (location == null) {
@@ -287,6 +313,7 @@ class OsmChange extends ChangeNotifier implements Comparable, Located {
         updated: updated,
         source: data['source'] ?? 'osm',
         databaseId: data['id'],
+        newMembers: newMembers,
       );
     }
 
@@ -298,6 +325,7 @@ class OsmChange extends ChangeNotifier implements Comparable, Located {
       error: data['error'],
       updated: updated,
       databaseId: data['id'],
+      newMembers: newMembers,
     );
   }
 
@@ -315,17 +343,29 @@ class OsmChange extends ChangeNotifier implements Comparable, Located {
       'deleted': _deleted ? 1 : 0,
       'updated': updated.millisecondsSinceEpoch,
       'error': error,
+      'new_members': newMembers == null
+          ? null
+          : json.encode(newMembers!.map((e) => e.toString()).toList()),
     };
   }
 
   /// Constructs a new element from this change after the object has been uploaded.
   /// Or for uploading.
-  OsmElement toElement({int? newId, int? newVersion}) {
+  OsmElement toElement(
+      {int? newId, int? newVersion, Map<int, int>? memberIdMap}) {
     if (newId == null && this.newId == null)
       throw ArgumentError('Please specify an id for the new element');
+    List<OsmMember>? members = newMembers ?? element?.members;
+    if (members != null && memberIdMap != null && memberIdMap.isNotEmpty) {
+      members = members.map((member) {
+        final mapped = memberIdMap[member.id.ref];
+        if (mapped == null) return member;
+        return OsmMember(OsmId(member.id.type, mapped), member.role);
+      }).toList();
+    }
     return OsmElement(
       source: source,
-      id: OsmId(element?.type ?? OsmElementType.node, newId ?? this.newId ?? 0),
+      id: OsmId(element?.type ?? elementType, newId ?? this.newId ?? 0),
       version: newVersion ?? 1,
       timestamp: DateTime.now(),
       tags: getFullTags(),
@@ -334,7 +374,7 @@ class OsmChange extends ChangeNotifier implements Comparable, Located {
       center: newLocation ?? element?.center,
       downloaded: DateTime.now(),
       nodes: newNodes ?? element?.nodes,
-      members: element?.members,
+      members: members,
     );
   }
 
@@ -366,6 +406,11 @@ class OsmChange extends ChangeNotifier implements Comparable, Located {
       }
     }
 
+    List<OsmMember>? members = newMembers;
+    if (members != null &&
+        _membersEqual(newElement.members ?? const <OsmMember>[], members)) {
+      members = null;
+    }
     return OsmChange(
       newElement,
       newLocation: location,
@@ -374,6 +419,7 @@ class OsmChange extends ChangeNotifier implements Comparable, Located {
       error: error,
       databaseId: databaseId,
       newNodes: newElement.nodes, // New data always better
+      newMembers: members,
     );
   }
 
@@ -555,7 +601,8 @@ class OsmChange extends ChangeNotifier implements Comparable, Located {
   @override
   String toString() {
     return 'OsmChange(${_deleted ? "delete " : ""}$element${newId != null ? "[$newId]" : ""}, '
-        '$newLocation, ${OsmElement.tagsToString(newTags)}${newNodes == null ? "" : ", nodes:$newNodes"})';
+        '$newLocation, ${OsmElement.tagsToString(newTags)}${newNodes == null ? "" : ", nodes:$newNodes"}'
+        '${newMembers == null ? "" : ", members:${newMembers!.join(",")}"})';
   }
 
   @override
@@ -566,6 +613,7 @@ class OsmChange extends ChangeNotifier implements Comparable, Located {
     if (_deleted != other._deleted) return false;
     if (newLocation != other.newLocation) return false;
     if (!mapEquals(newTags, other.newTags)) return false;
+    if (!listEquals(newMembers, other.newMembers)) return false;
     return true;
   }
 
@@ -584,7 +632,8 @@ class OsmChange extends ChangeNotifier implements Comparable, Located {
       throw ArgumentError('OsmChange can be compared only to another change');
     // Order for uploading: create (n), modify (nwr), delete(rwn).
     if (isNew) {
-      return other.isNew ? 0 : -1;
+      if (!other.isNew) return -1;
+      return kTypeOrder[elementType]!.compareTo(kTypeOrder[other.elementType]!);
     } else if (isModified && !isHardDeleted) {
       if (other.isNew) return 1;
       if (other.isHardDeleted) return -1;
@@ -595,4 +644,13 @@ class OsmChange extends ChangeNotifier implements Comparable, Located {
       return kTypeOrder[other.id.type]!.compareTo(kTypeOrder[id.type]!);
     }
   }
+}
+
+
+bool _membersEqual(List<OsmMember> a, List<OsmMember> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }

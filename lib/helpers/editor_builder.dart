@@ -1,7 +1,9 @@
 import 'dart:ui' show Locale;
 
+import 'package:every_door/fields/entrance_link.dart';
 import 'package:every_door/fields/payment.dart';
 import 'package:every_door/fields/text.dart';
+import 'package:every_door/helpers/provides_feature.dart';
 import 'package:every_door/generated/l10n/app_localizations.dart';
 import 'package:every_door/helpers/editor_fields.dart';
 import 'package:every_door/helpers/tags/element_kind.dart';
@@ -26,6 +28,10 @@ class StandardEditorFieldsBuilder implements EditorFieldsBuilder {
   Future<List<EditorFields>> sortFields(
       OsmChange amenity, Preset preset) async {
     final stdFields = await buildStandard(amenity, preset);
+    if (supportsEntranceLink(amenity) &&
+        !stdFields.any((f) => f.key == kEntranceLinkFieldKey)) {
+      stdFields.add(EntranceLinkPresetField(label: loc.fieldEntranceLink));
+    }
     final otherFields =
         extractFields(amenity, preset, stdFields.map((f) => f.key).toSet());
 

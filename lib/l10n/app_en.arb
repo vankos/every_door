@@ -1551,5 +1551,55 @@
         "description": "Error message from the image picker."
       }
     }
+  },
+  "fieldEntranceLink": "Entrance",
+  "@fieldEntranceLink": {
+    "description": "Label for the entrance link field in the POI editor."
+  },
+  "fieldEntranceLinkNone": "Not selected",
+  "@fieldEntranceLinkNone": {
+    "description": "Shown in the entrance field when no entrances are linked."
+  },
+  "fieldEntranceLinkCount": "{count} selected",
+  "@fieldEntranceLinkCount": {
+    "description": "Shown in the entrance field with the number of linked entrances.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "Number of selected entrances."
+      }
+    }
+  },
+  "entrancesChooseTitle": "Select entrances",
+  "@entrancesChooseTitle": {
+    "description": "Title of the map screen for selecting building entrances."
+  },
+  "entrancesChooseEmpty": "No entrances nearby. Download the area or add entrances in the Entrances mode.",
+  "@entrancesChooseEmpty": {
+    "description": "Message shown on the entrance selection map when there are no nearby entrances."
+  },
+  "entrancesChooseConfirm": "Confirm",
+  "@entrancesChooseConfirm": {
+    "description": "Confirm button label on the entrance selection map."
+  },
+  "entrancesChooseLoadError": "Could not load entrances",
+  "@entrancesChooseLoadError": {
+    "description": "Error message on the entrance selection map when local data could not be read."
+  },
+  "entrancesChooseRetry": "Retry",
+  "@entrancesChooseRetry": {
+    "description": "Button label to retry loading entrances on the entrance selection map."
+  },
+  "entrancesChooseRemoveHint": "Confirming with no entrances removes the existing entrance link.",
+  "@entrancesChooseRemoveHint": {
+    "description": "Warning shown when all linked entrances are deselected before confirming."
+  },
+  "fieldEntranceLinkError": "Could not load entrances — tap to retry",
+  "@fieldEntranceLinkError": {
+    "description": "Error state of the entrance field in the POI editor."
+  },
+  "changesEntrancesLink": "Entrances link",
+  "@changesEntrancesLink": {
+    "description": "Title of a provides_feature relation change in the pending changes list."
   }
 }

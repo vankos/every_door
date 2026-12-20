@@ -14,6 +14,7 @@ import 'package:every_door/models/floor.dart';
 import 'package:every_door/models/note.dart';
 import 'package:every_door/providers/cur_imagery.dart';
 import 'package:every_door/providers/editor_buttons.dart';
+import 'package:every_door/providers/entrance_link.dart';
 import 'package:every_door/providers/events.dart';
 import 'package:every_door/providers/language.dart';
 import 'package:every_door/providers/notes.dart';
@@ -81,12 +82,14 @@ class PoiEditorPage extends ConsumerStatefulWidget {
 class _PoiEditorPageState extends ConsumerState<PoiEditorPage> {
   static final _logger = Logger('PoiEditorPage');
   late OsmChange amenity;
+  late final EntranceLinkDrafts _entranceDrafts;
   Preset? preset;
   List<EditorFields> fieldGroups = [];
 
   @override
   void initState() {
     super.initState();
+    _entranceDrafts = ref.read(entranceLinkDraftsProvider.notifier);
     if (widget.amenity != null) {
       amenity = widget.amenity!.copy();
     } else {
@@ -119,6 +122,7 @@ class _PoiEditorPageState extends ConsumerState<PoiEditorPage> {
   @override
   dispose() {
     amenity.removeListener(onAmenityChange);
+    _entranceDrafts.clearDraft(amenity.databaseId);
     super.dispose();
   }
 
@@ -201,7 +205,8 @@ class _PoiEditorPageState extends ConsumerState<PoiEditorPage> {
     updatePreset(locale, preset!.type);
   }
 
-  void saveAndClose() {
+  Future<void> saveAndClose() async {
+    final venueId = amenity.databaseId;
     if (amenity.isFixmeNote()) {
       // Convert fix me amenity to an OSM note.
       // 1. create a note
@@ -233,10 +238,23 @@ class _PoiEditorPageState extends ConsumerState<PoiEditorPage> {
       }
       // Save changes and close.
       final changes = ref.read(changesProvider.notifier);
-      changes.saveChange(amenity);
+      final draft = ref.read(entranceLinkDraftsProvider)[venueId];
+      final draftsNotifier = ref.read(entranceLinkDraftsProvider.notifier);
+      final osmData = ref.read(osmDataProvider);
+      await changes.saveChange(amenity);
+      if (draft != null) {
+        await saveEntranceLink(
+          osmData: osmData,
+          changes: changes,
+          venue: amenity,
+          entranceIds: draft,
+        );
+        draftsNotifier.clearDraft(venueId);
+      }
       if (amenity.hasTag('addr:floor'))
-        ref.read(osmDataProvider).updateFloorNumbering(amenity.location);
+        osmData.updateFloorNumbering(amenity.location);
     }
+    if (!mounted) return;
     Navigator.pop(context);
     ref.read(needMapUpdateProvider.notifier).trigger();
   }
@@ -354,10 +372,12 @@ class _PoiEditorPageState extends ConsumerState<PoiEditorPage> {
   @override
   Widget build(BuildContext context) {
     final preset = this.preset;
+    final draft = ref.watch(entranceLinkDraftsProvider)[amenity.databaseId];
     final bool modified = widget.amenity == null ||
         widget.isModified ||
         amenity != widget.amenity ||
-        amenity.isFixmeNote();
+        amenity.isFixmeNote() ||
+        draft != null;
 
     final loc = AppLocalizations.of(context)!;
     return PopScope(
@@ -678,7 +698,7 @@ class _PoiEditorPageState extends ConsumerState<PoiEditorPage> {
                   ? null
                   : () async {
                       await confirmDisused(context);
-                      saveAndClose();
+                      await saveAndClose();
                     },
             ),
           ),

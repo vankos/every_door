@@ -3,6 +3,7 @@
 // Refer to LICENSE file and https://www.gnu.org/licenses/gpl-3.0.html for details.
 import 'package:every_door/constants.dart';
 import 'package:every_door/helpers/geometry/geometry.dart';
+import 'package:every_door/helpers/provides_feature.dart';
 import 'package:every_door/models/note.dart';
 import 'package:every_door/models/osm_element.dart';
 import 'package:every_door/models/road_name.dart';
@@ -601,13 +602,17 @@ class StripMembersSink implements ChunkedConversionSink<List<OsmElement>> {
   }
 }
 
-/// Keeps only points and areas with "good" tags in the stream.
+/// Keeps only points and areas with "good" tags in the stream,
+/// plus provides_feature relations linking venues to entrances.
 class FilterAmenities extends Converter<List<OsmElement>, List<OsmElement>> {
   const FilterAmenities();
 
   @override
   List<OsmElement> convert(List<OsmElement> input) {
-    return input.where((el) => (el.isPoint || el.isArea) && el.isGood).toList();
+    return input.where((el) {
+      if (isProvidesFeatureElement(el)) return true;
+      return (el.isPoint || el.isArea) && el.isGood;
+    }).toList();
   }
 
   @override

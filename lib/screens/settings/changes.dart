@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:adaptive_dialog/adaptive_dialog.dart';
 import 'package:every_door/constants.dart';
 import 'package:every_door/helpers/multi_icon.dart';
+import 'package:every_door/helpers/provides_feature.dart';
 import 'package:every_door/helpers/tags/element_kind.dart';
 import 'package:every_door/models/amenity.dart';
 import 'package:every_door/models/note.dart';
@@ -117,12 +118,21 @@ class _ChangeListPageState extends ConsumerState {
     final changesList = changes.all();
     changesList.sort((a, b) => b.updated.compareTo(a.updated));
 
-    final items = changesList.map((c) => ChangeItem(
+    final items = changesList.map((c) {
+      if (isProvidesFeatureChange(c)) {
+        return ChangeItem(
           change: c,
-          icon: ElementKind.matchChange(c).icon ??
-              MultiIcon(fontIcon: Icons.question_mark),
-          title: c.typeAndName,
-        ));
+          icon: MultiIcon(fontIcon: Icons.link),
+          title: loc.changesEntrancesLink,
+        );
+      }
+      return ChangeItem(
+        change: c,
+        icon: ElementKind.matchChange(c).icon ??
+            MultiIcon(fontIcon: Icons.question_mark),
+        title: c.typeAndName,
+      );
+    });
 
     final notes = ref.read(notesProvider.notifier);
     final noteList = await notes.fetchChanges();
@@ -248,27 +258,32 @@ class _ChangeListPageState extends ConsumerState {
                 itemBuilder: (context, index) {
                   final change = _changeList[index];
                   return ListTile(
+                    leading: change.icon.getWidget(context: context, size: 24.0),
                     title: Text(change.title),
                     subtitle: Text(change.change?.error ?? loc.changesPending),
                     trailing: IconButton(
                       icon: Icon(Icons.delete),
                       color: Colors.red,
+                      tooltip: MaterialLocalizations.of(context)
+                          .deleteButtonTooltip,
                       onPressed: () {
                         _deleteChange(context, index);
                       },
                     ),
-                    onTap: change.change == null
-                        ? null
-                        : () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    PoiEditorPage(amenity: change.change!),
-                                fullscreenDialog: true,
-                              ),
-                            );
-                          },
+                    onTap:
+                        change.change == null ||
+                                isProvidesFeatureChange(change.change!)
+                            ? null
+                            : () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        PoiEditorPage(amenity: change.change!),
+                                    fullscreenDialog: true,
+                                  ),
+                                );
+                              },
                   );
                 },
                 separatorBuilder: (context, index) => Divider(),

@@ -50,7 +50,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       _kDatabaseName,
-      version: 7,
+      version: 8,
       onCreate: initDatabase,
       onUpgrade: upgradeDatabase,
     );
@@ -110,6 +110,15 @@ class DatabaseHelper {
             "alter table ${OsmDownloadedArea.kTableName} add column source text");
       } on DatabaseException catch (e) {
         _logger.warning('Looks like columns "source" were already present.', e);
+      }
+    }
+    if (newVersion >= 8 && oldVersion < 8) {
+      // Pending relation members (for provides_feature relations)
+      try {
+        await database.execute(
+            "alter table ${OsmChange.kTableName} add column new_members text");
+      } on DatabaseException catch (e) {
+        _logger.warning('Looks like column "new_members" was already present.', e);
       }
     }
   }

@@ -93,6 +93,13 @@ class OsmMember {
     if (role == null) return id.toString();
     return '$id $role';
   }
+
+  @override
+  bool operator ==(Object other) =>
+      other is OsmMember && id == other.id && role == other.role;
+
+  @override
+  int get hashCode => id.hashCode * 31 + (role?.hashCode ?? 0);
 }
 
 /// Whether this object is a member of a way or a relation. Way
@@ -145,6 +152,7 @@ class OsmElement {
       IsMember? isMember,
       List<int>? nodes,
       Map<int, LatLng>? nodeLocations,
+      List<OsmMember>? members,
       bool currentTimestamp = false,
       bool clearMembers = false}) {
     return OsmElement(
@@ -160,7 +168,7 @@ class OsmElement {
       nodeLocations: clearMembers || (nodeLocations?.isEmpty ?? false)
           ? null
           : (nodeLocations ?? this.nodeLocations),
-      members: clearMembers ? null : members,
+      members: clearMembers ? null : (members ?? this.members),
       isMember: isMember ?? this.isMember,
     );
   }

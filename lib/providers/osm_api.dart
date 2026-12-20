@@ -4,6 +4,7 @@
 import 'dart:convert';
 
 import 'package:every_door/helpers/geometry/snap_nodes.dart';
+import 'package:every_door/helpers/provides_feature.dart';
 import 'package:every_door/helpers/tags/snap_tags.dart';
 import 'package:every_door/models/amenity.dart';
 import 'package:every_door/models/osm_element.dart';
@@ -176,21 +177,29 @@ class OsmApiHelper {
       [Map<OsmId, OsmElement>? idMap]) {
     final builder = XmlBuilder();
     builder.processing('xml', 'version="1.0"');
+    final list = changes.where((c) => c.isModified).toList();
+    final tempIds = <int, int>{};
+    int spareId = -1000;
+    for (final change in list) {
+      if (change.isNew && change.newId == null) change.newId = spareId--;
+      if (change.isNew) {
+        // Relation members referencing locally created objects use temp ids.
+        tempIds[temporaryIdForDatabaseId(change.databaseId)] = change.newId!;
+      }
+    }
     builder.element('osmChange', nest: () {
       builder.attribute('version', '0.6');
       builder.attribute('generator', '$kAppTitle $kAppVersion');
-      int spareId = -1000;
-      for (final change in changes) {
-        if (!change.isModified) return;
+      for (final change in list) {
         final action = change.isHardDeleted
             ? 'delete'
             : change.isNew
                 ? 'create'
                 : 'modify';
-        if (change.isNew && change.newId == null) change.newId = spareId--;
         final OsmElement el = change.toElement(
           newId: change.element?.id.ref,
           newVersion: change.element?.version,
+          memberIdMap: tempIds,
         );
         if (idMap != null) idMap[el.id] = el;
         builder.element(action, nest: () {
@@ -226,7 +235,7 @@ class OsmApiHelper {
       if (el.isDeleted) {
         await data.deleteElement(el.oldElement);
       } else {
-        final newElement = el.newElement;
+        var newElement = el.newElement;
         if (newElement.nodes != null) {
           // Update node ids from placeholders
           for (int i = 0; i < newElement.nodes!.length; i++) {
@@ -250,6 +259,26 @@ class OsmApiHelper {
               }
             }
           }
+        }
+        if (newElement.members != null &&
+            newElement.members!.any((m) => m.id.ref < 0)) {
+          // Update relation member ids from placeholders.
+          final resolved = newElement.members!.map((member) {
+            if (member.id.ref >= 0) return member;
+            for (final memberEl in elements) {
+              if (memberEl.oldElement.id.type == member.id.type &&
+                  memberEl.oldElement.id.ref == member.id.ref) {
+                final realId = memberEl.newId ?? memberEl.oldElement.id.ref;
+                _logger.info(
+                    'Replaced placeholder ${member.id} with $realId in ${newElement.id}.');
+                return OsmMember(OsmId(member.id.type, realId), member.role);
+              }
+            }
+            _logger.warning(
+                'Could not find new id for placeholder ${member.id} in ${newElement.id}.');
+            return member;
+          }).toList();
+          newElement = newElement.copyWith(members: resolved);
         }
         await data.updateElement(newElement);
       }
@@ -281,13 +310,15 @@ class OsmApiHelper {
     return _parseUploadResponse(resp.body, idMap);
   }
 
-  String _buildSingleChange(OsmChange change, String changeset) {
+  String _buildSingleChange(OsmChange change, String changeset,
+      [Map<int, int>? memberIdMap]) {
     final builder = XmlBuilder();
     builder.processing('xml', 'version="1.0"');
     builder.element('osm', nest: () {
       final OsmElement el = change.toElement(
         newId: change.element?.id.ref,
         newVersion: change.element?.version,
+        memberIdMap: memberIdMap,
       );
       el.toXML(builder, changeset: changeset, visible: !change.isHardDeleted);
     });
@@ -298,28 +329,34 @@ class OsmApiHelper {
       String changeset, Map<String, String> headers) async {
     final changes = _ref.read(changesProvider.notifier);
     List<UploadedElement> updates = [];
+    final resolvedIds = <int, int>{};
     for (final change in allChanges) {
       if (change.isNew) {
+        final typeName = kOsmElementTypeName[change.elementType]!;
         final resp = await http.put(
-          Uri.https(endpoint, '/api/0.6/node/create'),
+          Uri.https(endpoint, '/api/0.6/$typeName/create'),
           headers: headers,
-          body: _buildSingleChange(change, changeset),
+          body: _buildSingleChange(change, changeset, resolvedIds),
         );
         if (resp.statusCode != 200) {
-          _logger.warning('Failed to create a node: ${resp.body}');
+          _logger.warning('Failed to create a $typeName: ${resp.body}');
           if ((resp.statusCode > 400 && resp.statusCode < 500) ||
               updates.isNotEmpty) {
             if (resp.statusCode < 400 || resp.statusCode > 500) return updates;
             await changes.setError(change, resp.body);
           } else {
             throw OsmApiError(
-                resp.statusCode, 'Failed to create a node: ${resp.body}');
+                resp.statusCode, 'Failed to create a $typeName: ${resp.body}');
           }
         } else {
           await changes.setError(change, null);
           final newId = int.parse(resp.body.trim());
+          resolvedIds[temporaryIdForDatabaseId(change.databaseId)] = newId;
+          if (change.newId != null) resolvedIds[change.newId!] = newId;
           updates.add(UploadedElement(
-            change.toElement(newId: newId), // Id and version do not matter.
+            change.toElement(
+                newId: newId,
+                memberIdMap: resolvedIds), // Id and version do not matter.
             newId: newId,
             newVersion: 1,
           ));
@@ -351,7 +388,7 @@ class OsmApiHelper {
         final resp = await http.put(
           Uri.https(endpoint, '/api/0.6/$objRef'),
           headers: headers,
-          body: _buildSingleChange(change, changeset),
+          body: _buildSingleChange(change, changeset, resolvedIds),
         );
         if (resp.statusCode != 200) {
           _logger.warning('Failed to update $objRef: ${resp.body}');
@@ -366,7 +403,8 @@ class OsmApiHelper {
         } else {
           await changes.setError(change, null);
           updates.add(UploadedElement(
-            change.toElement(newId: change.id.ref),
+            change.toElement(
+                newId: change.id.ref, memberIdMap: resolvedIds),
             newId: change.id.ref, // So it doesn't register as deleted
             newVersion: int.parse(resp.body.trim()),
           ));
