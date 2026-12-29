@@ -38,16 +38,39 @@ Open "Settings" → "Photo mapping" → "OpenRouter API":
 * **Image recognition model** — choose one of the suggested vision models
   (all of them support image input on OpenRouter):
 
-  | Model | OpenRouter id |
-  | --- | --- |
-  | Gemini 3.7 Flash (default) | `google/gemini-3.7-flash` |
-  | GPT-6 Luna | `openai/gpt-6-luna` |
-  | Qwen3.8 Flash | `qwen/qwen3.8-flash` |
-  | DeepSeek Flash Latest | `~deepseek/deepseek-flash-latest` |
+  | Model | OpenRouter id | OpenRouter price per 1M tokens, input / output, USD | Estimate per 1000 objects | RF-OCRv2 score /100 |
+  | --- | --- | --- | --- | --- |
+  | Qwen3.8 Flash (default) | `qwen/qwen3.8-flash` | 0.15 / 0.47 | ≈ $0.84 | 62.93 |
+  | Gemini 3.5 Flash-Lite | `google/gemini-3.5-flash-lite` | 0.30 / 2.50 | ≈ $2.45 | 71.17 |
+  | Qwen4-35B-A3B | `qwen/qwen4-35b-a3b` | 0.06 / 0.36 | ≈ $0.42 | 66.56 |
+  | Gemini 4 Hydrogen | `google/gemini-4-hydrogen` | 1.50 / 7.50 | ≈ $9.75 | 87.21 |
 
-  Any other model id can be entered in the text field below the list.
-  The same model picker is available on the photo mapping screen itself,
-  below the comment field.
+  The comparison is shown inside the opened model dropdown in both the
+  settings and the photo mapping screen, so the closed picker stays compact
+  on the photo screen. It lists the full model name and id, the estimated
+  cost, the text-reading score, and marks the lowest price. Values live
+  with the model in `lib/providers/ai_settings.dart`; missing metrics are
+  simply not shown for a model that has none.
+
+  Price estimate scenario: 4000 input + 500 output tokens in total across
+  both recognition stages per object, for 1000 objects. Prices are an
+  OpenRouter snapshot from 29.12.2026
+  (https://openrouter.ai/models). Actual spending depends on the photos and
+  the provider; this is not a per-photo tariff.
+
+  Text-reading scores are `text.metrics.overall` from the external Roboflow
+  RF-OCRv2 benchmark, effort high, 600 tasks, one run per model:
+  https://github.com/roboflow/vlm-exam/blob/main/web/benchmark_summary.json
+  (`generated_at` 2026-12-21T21:31:43Z), methodology
+  https://github.com/roboflow/vlm-exam#mixed-text-benchmark. This is a
+  photo text recognition test, not OSM tag accuracy; the app does not
+  change any model parameters for it.
+
+  Any other model id can be entered in the text field below the list;
+  no cost or score is shown for a manual id. Previously saved model ids
+  (including ones no longer in the suggested list) are kept as-is and are
+  not migrated. The same model picker is available on the photo mapping
+  screen itself, below the comment field.
 
 Without an API key the camera button suggests opening the settings.
 

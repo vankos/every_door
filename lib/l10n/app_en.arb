@@ -1470,9 +1470,76 @@
   "@aiModelCustomLabel": {
     "description": "Label of the text field for entering a custom OpenRouter model id."
   },
-  "aiModelHint": "e.g. google/gemini-3.7-flash",
+  "aiModelHint": "e.g. qwen/qwen3.8-flash",
   "@aiModelHint": {
     "description": "Hint for the OpenRouter model name field."
+  },
+  "aiModelCompareTitle": "Model comparison",
+  "@aiModelCompareTitle": {
+    "description": "Title of the model comparison shown at the top of the opened model dropdown."
+  },
+  "aiModelPriceHeading": "Estimate for {objects} objects · OpenRouter · {date}",
+  "@aiModelPriceHeading": {
+    "description": "Heading above the suggested models with the price estimate scope, source and snapshot date.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "description": "Date of the OpenRouter price snapshot."
+      },
+      "objects": {
+        "type": "int",
+        "format": "decimalPattern",
+        "description": "Number of objects the cost estimate is calculated for."
+      }
+    }
+  },
+  "aiModelPriceEstimate": "≈ {price}",
+  "@aiModelPriceEstimate": {
+    "description": "Estimated cost per the number of objects from the comparison heading.",
+    "placeholders": {
+      "price": {
+        "type": "String",
+        "description": "Formatted US dollar amount, e.g. $0.84."
+      }
+    }
+  },
+  "aiModelOcrValue": "Reading text: {score} / 100",
+  "@aiModelOcrValue": {
+    "description": "Text-on-photo reading benchmark result for a model.",
+    "placeholders": {
+      "score": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 1
+        },
+        "description": "RF-OCRv2 overall score out of 100."
+      }
+    }
+  },
+  "aiModelLowestPrice": "Lowest price",
+  "@aiModelLowestPrice": {
+    "description": "Short badge on the model with the lowest estimated cost in the list."
+  },
+  "aiModelFootnote": "Both stages per object: {input} input and {output} output tokens. Cost depends on the photos and the provider.",
+  "@aiModelFootnote": {
+    "description": "Footnote under the model comparison explaining the cost estimate scenario.",
+    "placeholders": {
+      "input": {
+        "type": "int",
+        "format": "decimalPattern",
+        "description": "Input tokens per object across both recognition stages."
+      },
+      "output": {
+        "type": "int",
+        "format": "decimalPattern",
+        "description": "Output tokens per object across both recognition stages."
+      }
+    }
+  },
+  "aiModelOcrFootnote": "RF-OCRv2 (high, 600 tasks) measures reading text, not OSM tag accuracy.",
+  "@aiModelOcrFootnote": {
+    "description": "Footnote under the model comparison explaining the OCR benchmark source and limits."
   },
   "aiPrivacyNote": "Photos and your comment are sent to OpenRouter for recognition. Suggested tags may be wrong: check them before uploading.",
   "@aiPrivacyNote": {
