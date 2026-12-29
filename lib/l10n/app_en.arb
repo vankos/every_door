@@ -1470,7 +1470,7 @@
   "@aiModelCustomLabel": {
     "description": "Label of the text field for entering a custom OpenRouter model id."
   },
-  "aiModelHint": "e.g. qwen/qwen3.8-flash",
+  "aiModelHint": "e.g. qwen/qwen4-35b-a3b",
   "@aiModelHint": {
     "description": "Hint for the OpenRouter model name field."
   },

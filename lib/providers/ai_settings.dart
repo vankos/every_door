@@ -75,15 +75,12 @@ int? lowestEstimatedCostCents(Iterable<AiModelOption> models) {
 /// OCR scores are `text.metrics.overall` from Roboflow RF-OCRv2, effort high:
 /// https://github.com/roboflow/vlm-exam/blob/main/web/benchmark_summary.json
 const kAiModels = <AiModelOption>[
-  AiModelOption('qwen/qwen3.8-flash', 'Qwen3.8 Flash',
-      price: AiModelPrice(inputPerMillion: 0.15, outputPerMillion: 0.47),
-      ocr: 62.93),
-  AiModelOption('google/gemini-3.5-flash-lite', 'Gemini 3.5 Flash-Lite',
-      price: AiModelPrice(inputPerMillion: 0.30, outputPerMillion: 2.50),
-      ocr: 71.17),
   AiModelOption('qwen/qwen4-35b-a3b', 'Qwen4-35B-A3B',
       price: AiModelPrice(inputPerMillion: 0.06, outputPerMillion: 0.36),
       ocr: 66.56),
+  AiModelOption('google/gemini-3.5-flash-lite', 'Gemini 3.5 Flash-Lite',
+      price: AiModelPrice(inputPerMillion: 0.30, outputPerMillion: 2.50),
+      ocr: 71.17),
   AiModelOption('google/gemini-4-hydrogen', 'Gemini 4 Hydrogen',
       price: AiModelPrice(inputPerMillion: 1.50, outputPerMillion: 7.50),
       ocr: 87.21),
@@ -93,7 +90,7 @@ const kAiModels = <AiModelOption>[
 /// and the name of a vision model.
 class AiSettings {
   /// A vision model that is available on OpenRouter by default.
-  static const kDefaultModel = 'qwen/qwen3.8-flash';
+  static const kDefaultModel = 'qwen/qwen4-35b-a3b';
 
   final String apiKey;
   final String model;

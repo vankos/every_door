@@ -1089,7 +1089,7 @@
   "@aiModelChoose": {},
   "aiModelCustomLabel": "Или введите идентификатор модели",
   "@aiModelCustomLabel": {},
-  "aiModelHint": "например, qwen/qwen3.8-flash",
+  "aiModelHint": "например, qwen/qwen4-35b-a3b",
   "@aiModelHint": {},
   "aiModelCompareTitle": "Сравнение моделей",
   "@aiModelCompareTitle": {},

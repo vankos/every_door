@@ -40,9 +40,8 @@ Open "Settings" → "Photo mapping" → "OpenRouter API":
 
   | Model | OpenRouter id | OpenRouter price per 1M tokens, input / output, USD | Estimate per 1000 objects | RF-OCRv2 score /100 |
   | --- | --- | --- | --- | --- |
-  | Qwen3.8 Flash (default) | `qwen/qwen3.8-flash` | 0.15 / 0.47 | ≈ $0.84 | 62.93 |
+  | Qwen4-35B-A3B (default) | `qwen/qwen4-35b-a3b` | 0.06 / 0.36 | ≈ $0.42 | 66.56 |
   | Gemini 3.5 Flash-Lite | `google/gemini-3.5-flash-lite` | 0.30 / 2.50 | ≈ $2.45 | 71.17 |
-  | Qwen4-35B-A3B | `qwen/qwen4-35b-a3b` | 0.06 / 0.36 | ≈ $0.42 | 66.56 |
   | Gemini 4 Hydrogen | `google/gemini-4-hydrogen` | 1.50 / 7.50 | ≈ $9.75 | 87.21 |
 
   The comparison is shown inside the opened model dropdown in both the
@@ -68,9 +67,10 @@ Open "Settings" → "Photo mapping" → "OpenRouter API":
 
   Any other model id can be entered in the text field below the list;
   no cost or score is shown for a manual id. Previously saved model ids
-  (including ones no longer in the suggested list) are kept as-is and are
-  not migrated. The same model picker is available on the photo mapping
-  screen itself, below the comment field.
+  (including ones no longer in the suggested list, for example
+  `qwen/qwen3.8-flash`) are kept as-is and are not migrated. The same model
+  picker is available on the photo mapping screen itself, below the comment
+  field.
 
 Without an API key the camera button suggests opening the settings.
 

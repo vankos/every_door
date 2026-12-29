@@ -95,29 +95,26 @@ void main() {
   group('model data', () {
     test('suggests the approved models in order with the new default', () {
       expect(kAiModels.map((m) => m.id).toList(), [
-        'qwen/qwen3.8-flash',
-        'google/gemini-3.5-flash-lite',
         'qwen/qwen4-35b-a3b',
+        'google/gemini-3.5-flash-lite',
         'google/gemini-4-hydrogen',
       ]);
       expect(kAiModels.map((m) => m.name).toList(), [
-        'Qwen3.8 Flash',
-        'Gemini 3.5 Flash-Lite',
         'Qwen4-35B-A3B',
+        'Gemini 3.5 Flash-Lite',
         'Gemini 4 Hydrogen',
       ]);
-      expect(AiSettings.kDefaultModel, 'qwen/qwen3.8-flash');
+      expect(AiSettings.kDefaultModel, 'qwen/qwen4-35b-a3b');
       expect(kAiModels.map((m) => m.price!.inputPerMillion).toList(),
-          [0.15, 0.30, 0.06, 1.50]);
+          [0.06, 0.30, 1.50]);
       expect(kAiModels.map((m) => m.price!.outputPerMillion).toList(),
-          [0.47, 2.50, 0.36, 7.50]);
-      expect(
-          kAiModels.map((m) => m.ocr).toList(), [62.93, 71.17, 66.56, 87.21]);
+          [0.36, 2.50, 7.50]);
+      expect(kAiModels.map((m) => m.ocr).toList(), [66.56, 71.17, 87.21]);
     });
 
     test('estimates cost per 1000 objects and handles missing metrics', () {
       expect(kAiModels.map((m) => m.estimatedCostCents()).toList(),
-          [84, 245, 42, 975]);
+          [42, 245, 975]);
       expect(lowestEstimatedCostCents(kAiModels), 42);
 
       const noData = AiModelOption('example/model', 'Example');
@@ -132,9 +129,9 @@ void main() {
       await createContainer();
       await pumpPicker(tester);
 
-      expect(container.read(aiSettingsProvider).model, 'qwen/qwen3.8-flash');
-      expect(fieldText(tester), 'qwen/qwen3.8-flash');
-      expect(find.text('Qwen3.8 Flash'), findsOneWidget);
+      expect(container.read(aiSettingsProvider).model, 'qwen/qwen4-35b-a3b');
+      expect(fieldText(tester), 'qwen/qwen4-35b-a3b');
+      expect(find.text('Qwen4-35B-A3B'), findsOneWidget);
       // The comparison is only shown after opening the dropdown.
       expect(find.text('Сравнение моделей'), findsNothing);
       expect(find.textContaining('\$'), findsNothing);
@@ -152,15 +149,15 @@ void main() {
         expect(inMenu(option.name), findsOneWidget);
         expect(inMenu(option.id), findsOneWidget);
       }
-      expect(find.text('≈ \$0.84'), findsOneWidget);
-      expect(find.text('≈ \$2.45'), findsOneWidget);
       expect(find.text('≈ \$0.42'), findsOneWidget);
+      expect(find.text('≈ \$2.45'), findsOneWidget);
       expect(find.text('≈ \$9.75'), findsOneWidget);
+      expect(find.text('≈ \$0.84'), findsNothing);
       expect(find.text('Дешевле всех'), findsOneWidget);
-      expect(find.text('Чтение текста: 62,9 / 100'), findsOneWidget);
-      expect(find.text('Чтение текста: 71,2 / 100'), findsOneWidget);
       expect(find.text('Чтение текста: 66,6 / 100'), findsOneWidget);
+      expect(find.text('Чтение текста: 71,2 / 100'), findsOneWidget);
       expect(find.text('Чтение текста: 87,2 / 100'), findsOneWidget);
+      expect(find.text('Чтение текста: 62,9 / 100'), findsNothing);
       expect(find.textContaining('Цена зависит от фото и провайдера'),
           findsOneWidget);
       expect(
@@ -172,9 +169,11 @@ void main() {
       expect(find.text('Gemini 3.7 Flash'), findsNothing);
       expect(find.text('GPT-6 Luna'), findsNothing);
       expect(find.text('DeepSeek Flash Latest'), findsNothing);
+      expect(find.text('Qwen3.8 Flash'), findsNothing);
       expect(inMenu('google/gemini-3.7-flash'), findsNothing);
       expect(inMenu('openai/gpt-6-luna'), findsNothing);
       expect(inMenu('~deepseek/deepseek-flash-latest'), findsNothing);
+      expect(inMenu('qwen/qwen3.8-flash'), findsNothing);
     });
 
     testWidgets('keeps price and OCR score on one line when there is room',
@@ -183,8 +182,8 @@ void main() {
       await pumpPicker(tester, surfaceSize: const Size(600, 1000));
       await openDropdown(tester);
 
-      final price = tester.getCenter(find.text('≈ \$0.84'));
-      final ocr = tester.getCenter(find.text('Чтение текста: 62,9 / 100'));
+      final price = tester.getCenter(find.text('≈ \$0.42'));
+      final ocr = tester.getCenter(find.text('Чтение текста: 66,6 / 100'));
       expect((price.dy - ocr.dy).abs(), lessThan(2.0));
       expect(ocr.dx - price.dx, greaterThan(16.0));
       expect(tester.takeException(), isNull);
@@ -246,6 +245,49 @@ void main() {
       expect(prefs.values['openrouter_model'], 'anthropic/claude-4-opus');
       expect(find.text('Выберите модель'), findsOneWidget);
       expect(find.textContaining('\$'), findsNothing);
+
+      await tester.enterText(find.byType(TextFormField), '');
+      await tester.pumpAndSettle();
+      expect(container.read(aiSettingsProvider).model, 'qwen/qwen4-35b-a3b');
+      expect(prefs.values['openrouter_model'], 'qwen/qwen4-35b-a3b');
+      expect(find.text('Qwen4-35B-A3B'), findsOneWidget);
+    });
+
+    testWidgets('keeps a saved Qwen3.8 id as manual and does not suggest it',
+        (tester) async {
+      await createContainer(saved: {'openrouter_model': 'qwen/qwen3.8-flash'});
+      await pumpPicker(tester, surfaceSize: const Size(600, 1200));
+
+      expect(container.read(aiSettingsProvider).model, 'qwen/qwen3.8-flash');
+      expect(prefs.values['openrouter_model'], 'qwen/qwen3.8-flash');
+      expect(fieldText(tester), 'qwen/qwen3.8-flash');
+      expect(find.text('Выберите модель'), findsOneWidget);
+      expect(find.text('Qwen3.8 Flash'), findsNothing);
+      expect(find.textContaining('\$'), findsNothing);
+
+      await openDropdown(tester);
+      expect(find.text('Сравнение моделей'), findsOneWidget);
+      expect(inMenu('Qwen3.8 Flash'), findsNothing);
+      expect(inMenu('qwen/qwen3.8-flash'), findsNothing);
+      expect(find.text('qwen/qwen3.8-flash'), findsOneWidget);
+    });
+
+    testWidgets('saves Qwen3.8 entered manually and does not suggest it',
+        (tester) async {
+      await createContainer();
+      await pumpPicker(tester, surfaceSize: const Size(600, 1200));
+
+      await tester.enterText(find.byType(TextFormField), 'qwen/qwen3.8-flash');
+      await tester.pumpAndSettle();
+
+      expect(container.read(aiSettingsProvider).model, 'qwen/qwen3.8-flash');
+      expect(prefs.values['openrouter_model'], 'qwen/qwen3.8-flash');
+      expect(find.text('Выберите модель'), findsOneWidget);
+
+      await openDropdown(tester);
+      expect(find.text('Сравнение моделей'), findsOneWidget);
+      expect(inMenu('Qwen3.8 Flash'), findsNothing);
+      expect(inMenu('qwen/qwen3.8-flash'), findsNothing);
     });
 
     testWidgets('localizes the comparison in English', (tester) async {
@@ -259,12 +301,13 @@ void main() {
       expect(find.text('Model comparison'), findsOneWidget);
       expect(find.textContaining('Estimate for 1,000 objects'), findsOneWidget);
       expect(find.textContaining('OpenRouter · 29.12.2026'), findsOneWidget);
-      expect(find.text('≈ \$0.84'), findsOneWidget);
+      expect(find.text('≈ \$0.42'), findsOneWidget);
+      expect(find.text('≈ \$0.84'), findsNothing);
       expect(find.text('Lowest price'), findsOneWidget);
-      expect(find.text('Reading text: 62.9 / 100'), findsOneWidget);
-      expect(find.text('Reading text: 71.2 / 100'), findsOneWidget);
       expect(find.text('Reading text: 66.6 / 100'), findsOneWidget);
+      expect(find.text('Reading text: 71.2 / 100'), findsOneWidget);
       expect(find.text('Reading text: 87.2 / 100'), findsOneWidget);
+      expect(find.text('Reading text: 62.9 / 100'), findsNothing);
       expect(find.textContaining('Cost depends on the photos and the provider'),
           findsOneWidget);
       expect(find.textContaining('RF-OCRv2 (high, 600 tasks)'), findsOneWidget);
@@ -306,7 +349,7 @@ void main() {
       await pumpPicker(tester,
           surfaceSize: const Size(600, 1000), home: const AiSettingsPage());
 
-      expect(find.text('Qwen3.8 Flash'), findsOneWidget);
+      expect(find.text('Qwen4-35B-A3B'), findsOneWidget);
       expect(find.text('Сравнение моделей'), findsNothing);
 
       await openDropdown(tester);
@@ -327,7 +370,7 @@ void main() {
           theme: ThemeData.dark(useMaterial3: false),
           home: const PhotoMapPage(photos: []));
 
-      expect(find.text('Qwen3.8 Flash'), findsOneWidget);
+      expect(find.text('Qwen4-35B-A3B'), findsOneWidget);
       expect(find.text('Сравнение моделей'), findsNothing);
       expect(tester.takeException(), isNull);
 
